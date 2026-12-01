@@ -3,7 +3,9 @@ load("//anybuild/tools:laravel.bzl", "laravel_build", "laravel_config", "laravel
 config = laravel_config(
     schema = 1,
     commands = {
-        "after_deploy": "php artisan migrate --force && mkdir -p storage/app/public && php artisan storage:link --relative --force",
+        
+        "after_deploy": "bash -lc 'php artisan migrate --force && mkdir -p storage/app/public && php artisan storage:link --relative --force'",
+
     },
     node_package_manager = "npm",
     node_build_command = "npm run build",
