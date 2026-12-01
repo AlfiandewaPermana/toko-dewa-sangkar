@@ -18,7 +18,5 @@ laravel_serve(
     config,
     build,
     name = "toko-dewa-sangkar",
-    commands = {
-        "after_deploy": "php artisan storage:link --relative --force",
-    },
 )
+
