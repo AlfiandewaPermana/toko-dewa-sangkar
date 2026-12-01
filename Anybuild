@@ -21,7 +21,4 @@ laravel_serve(
     config,
     build,
     name = "toko-dewa-sangkar",
-    volumes = [
-        volume("uploads", "/app/storage/app/public"),
-    ],
 )
