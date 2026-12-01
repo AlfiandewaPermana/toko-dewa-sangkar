@@ -94,3 +94,44 @@ Route::middleware('admin')->group(function () {
     AdminGalleryController::class
 )->except(['show'])->names('admin.galleries');
 });
+
+
+Route::get('/__storage-check', function () {
+    $disk = \Illuminate\Support\Facades\Storage::disk('public');
+
+    $files = $disk->files('products');
+    $first = $files[0] ?? null;
+
+    $diskRoot = config('filesystems.disks.public.root');
+
+    return response()->json([
+        'disk_root_exists' => is_dir($diskRoot),
+
+        'products_folder_exists' =>
+            is_dir($diskRoot . '/products'),
+
+        'product_count' => count($files),
+
+        'first_product' => $first,
+
+        'first_product_readable' =>
+            $first ? $disk->exists($first) : false,
+
+        'public_storage_is_link' =>
+            is_link(public_path('storage')),
+
+        'public_storage_link_target' =>
+            is_link(public_path('storage'))
+                ? readlink(public_path('storage'))
+                : null,
+
+        'public_storage_path_exists' =>
+            file_exists(public_path('storage')),
+
+        'first_product_via_public_path' =>
+            $first
+                ? file_exists(public_path('storage/' . $first))
+                : false,
+    ]);
+});
+
