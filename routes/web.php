@@ -1,0 +1,96 @@
+<?php
+
+use App\Http\Controllers\PublicController;
+use App\Http\Controllers\AdminReportController;
+use App\Http\Controllers\AdminProfileController;
+use App\Http\Controllers\AdminGalleryController;
+use App\Http\Controllers\AdminArticleController;
+use App\Http\Controllers\AdminProductController;
+use App\Http\Controllers\AdminCategoryController;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AdminAuthController;
+use App\Http\Controllers\AdminDashboardController;
+
+// Halaman utama
+Route::get('/', [PublicController::class, 'index'])
+    ->name('home');
+
+
+// HALAMAN PUBLIK TOKO DEWA SANGKAR
+
+// Home
+Route::get('/', [PublicController::class, 'index'])
+    ->name('home');
+
+// Tentang Kami
+Route::get('/tentang', [PublicController::class, 'about'])
+    ->name('public.about');
+
+// Produk
+Route::get('/produk', [PublicController::class, 'products'])
+    ->name('public.products');
+
+// Detail Produk
+Route::get('/produk/{slug}', [PublicController::class, 'productDetail'])
+    ->name('public.products.detail');
+
+// Artikel
+Route::get('/artikel', [PublicController::class, 'articles'])
+    ->name('public.articles');
+
+// Detail Artikel
+Route::get('/artikel/{slug}', [PublicController::class, 'articleDetail'])
+    ->name('public.articles.detail');
+
+// Galeri
+Route::get('/galeri', [PublicController::class, 'galleries'])
+    ->name('public.galleries');
+
+// Kontak
+Route::get('/kontak', [PublicController::class, 'contact'])
+    ->name('public.contact');
+
+    
+// Login administrator
+Route::get('/admin/login', [AdminAuthController::class, 'showLogin'])
+    ->name('admin.login');
+
+Route::post('/admin/login', [AdminAuthController::class, 'login'])
+    ->name('admin.login.submit');
+
+// Halaman yang dilindungi middleware
+Route::middleware('admin')->group(function () {
+
+    Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])
+        ->name('admin.dashboard');
+
+    Route::post('/admin/logout', [AdminAuthController::class, 'logout'])
+        ->name('admin.logout');
+
+    Route::get('/admin/profile', [AdminProfileController::class, 'edit'])
+    ->name('admin.profile.edit');
+
+    Route::put('/admin/profile', [AdminProfileController::class, 'update'])
+    ->name('admin.profile.update');
+
+    Route::get('/admin/reports/products', [AdminReportController::class, 'products'])
+    ->name('admin.reports.products');
+
+    Route::resource('/admin/categories', AdminCategoryController::class
+)->except(['show'])->names('admin.categories');
+
+    Route::resource(
+    '/admin/products',
+    AdminProductController::class
+)->except(['show'])->names('admin.products');
+
+    Route::resource(
+    '/admin/articles',
+    AdminArticleController::class
+)->except(['show'])->names('admin.articles');
+
+    Route::resource(
+    '/admin/galleries',
+    AdminGalleryController::class
+)->except(['show'])->names('admin.galleries');
+});
