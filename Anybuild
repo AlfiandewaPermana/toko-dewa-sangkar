@@ -21,10 +21,4 @@ laravel_serve(
     config,
     build,
     name = "toko-dewa-sangkar",
-    volumes = [
-        volume("uploads", "/app/storage/app/uploads"),
-    ],
-    extra_env = {
-        "PUBLIC_STORAGE_ROOT": "/app/storage/app/uploads",
-    },
 )
