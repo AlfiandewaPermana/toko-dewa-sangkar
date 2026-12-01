@@ -7,16 +7,14 @@ use App\Http\Controllers\AdminGalleryController;
 use App\Http\Controllers\AdminArticleController;
 use App\Http\Controllers\AdminProductController;
 use App\Http\Controllers\AdminCategoryController;
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AdminDashboardController;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
-// Halaman utama
-Route::get('/', [PublicController::class, 'index'])
-    ->name('home');
-
-
+// ======================================================
 // HALAMAN PUBLIK TOKO DEWA SANGKAR
+// ======================================================
 
 // Home
 Route::get('/', [PublicController::class, 'index'])
@@ -50,61 +48,80 @@ Route::get('/galeri', [PublicController::class, 'galleries'])
 Route::get('/kontak', [PublicController::class, 'contact'])
     ->name('public.contact');
 
-    
-// Login administrator
+
+// ======================================================
+// LOGIN ADMINISTRATOR
+// ======================================================
+
 Route::get('/admin/login', [AdminAuthController::class, 'showLogin'])
     ->name('admin.login');
 
 Route::post('/admin/login', [AdminAuthController::class, 'login'])
     ->name('admin.login.submit');
 
-// Halaman yang dilindungi middleware
+
+// ======================================================
+// HALAMAN ADMINISTRATOR
+// ======================================================
+
 Route::middleware('admin')->group(function () {
 
+    // Dashboard
     Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])
         ->name('admin.dashboard');
 
+    // Logout
     Route::post('/admin/logout', [AdminAuthController::class, 'logout'])
         ->name('admin.logout');
 
+    // Profil Toko
     Route::get('/admin/profile', [AdminProfileController::class, 'edit'])
-    ->name('admin.profile.edit');
+        ->name('admin.profile.edit');
 
     Route::put('/admin/profile', [AdminProfileController::class, 'update'])
-    ->name('admin.profile.update');
+        ->name('admin.profile.update');
 
+    // Laporan Produk
     Route::get('/admin/reports/products', [AdminReportController::class, 'products'])
-    ->name('admin.reports.products');
+        ->name('admin.reports.products');
 
-    Route::resource('/admin/categories', AdminCategoryController::class
-)->except(['show'])->names('admin.categories');
+    // Kategori
+    Route::resource('/admin/categories', AdminCategoryController::class)
+        ->except(['show'])
+        ->names('admin.categories');
 
-    Route::resource(
-    '/admin/products',
-    AdminProductController::class
-)->except(['show'])->names('admin.products');
+    // Produk
+    Route::resource('/admin/products', AdminProductController::class)
+        ->except(['show'])
+        ->names('admin.products');
 
-    Route::resource(
-    '/admin/articles',
-    AdminArticleController::class
-)->except(['show'])->names('admin.articles');
+    // Artikel
+    Route::resource('/admin/articles', AdminArticleController::class)
+        ->except(['show'])
+        ->names('admin.articles');
 
-    Route::resource(
-    '/admin/galleries',
-    AdminGalleryController::class
-)->except(['show'])->names('admin.galleries');
+    // Galeri
+    Route::resource('/admin/galleries', AdminGalleryController::class)
+        ->except(['show'])
+        ->names('admin.galleries');
 });
 
 
+// ======================================================
+// STORAGE DIAGNOSTIC
+// ======================================================
 
+// Memeriksa kondisi storage
 Route::get('/__storage-check', function () {
+
     $diskRoot = config('filesystems.disks.public.root');
     $publicStorage = public_path('storage');
 
-    $disk = \Illuminate\Support\Facades\Storage::disk('public');
+    $disk = Storage::disk('public');
     $files = $disk->files('products');
 
     return response()->json([
+
         'base_path' => base_path(),
         'storage_path' => storage_path(),
         'public_path' => public_path(),
@@ -120,23 +137,69 @@ Route::get('/__storage-check', function () {
             ? array_values(array_diff(scandir($diskRoot), ['.', '..']))
             : [],
 
-        'products_folder_exists' =>
-            is_dir($diskRoot . '/products'),
+        'products_folder_exists' => is_dir($diskRoot . '/products'),
 
         'product_count' => count($files),
         'first_product' => $files[0] ?? null,
 
-        'public_storage_is_link' =>
-            is_link($publicStorage),
+        'public_storage_is_link' => is_link($publicStorage),
 
-        'public_storage_link_target' =>
-            is_link($publicStorage)
-                ? readlink($publicStorage)
-                : null,
+        'public_storage_link_target' => is_link($publicStorage)
+            ? readlink($publicStorage)
+            : null,
 
-        'public_storage_path_exists' =>
-            file_exists($publicStorage),
+        'public_storage_path_exists' => file_exists($publicStorage),
+
     ]);
 });
 
 
+// ======================================================
+// STORAGE FIX
+// ======================================================
+
+// Membuat symbolic link public/storage
+Route::get('/__storage-fix', function () {
+
+    $target = storage_path('app/public');
+    $link = public_path('storage');
+
+    if (!is_dir($target)) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Target storage directory tidak ditemukan.',
+            'target' => $target,
+        ], 500);
+    }
+
+    if (is_link($link)) {
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Symbolic link sudah tersedia.',
+            'link' => $link,
+            'target' => readlink($link),
+        ]);
+    }
+
+    if (file_exists($link)) {
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Path public/storage sudah ada dan bukan symbolic link.',
+            'link' => $link,
+        ], 409);
+    }
+
+    $created = @symlink($target, $link);
+
+    return response()->json([
+        'success' => $created && is_link($link),
+        'message' => $created
+            ? 'Symbolic link berhasil dibuat.'
+            : 'Gagal membuat symbolic link. Periksa dukungan symlink pada server.',
+        'link' => $link,
+        'target' => is_link($link) ? readlink($link) : null,
+    ], $created ? 200 : 500);
+
+});
