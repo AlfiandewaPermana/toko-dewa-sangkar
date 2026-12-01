@@ -1,3 +1,0 @@
-volumes:
-  - name: uploads
-    mount: /app/storage/app/public

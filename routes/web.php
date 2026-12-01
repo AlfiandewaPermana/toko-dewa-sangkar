@@ -12,6 +12,7 @@ use App\Http\Controllers\AdminDashboardController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
+
 // ======================================================
 // HALAMAN PUBLIK TOKO DEWA SANGKAR
 // ======================================================
@@ -47,6 +48,51 @@ Route::get('/galeri', [PublicController::class, 'galleries'])
 // Kontak
 Route::get('/kontak', [PublicController::class, 'contact'])
     ->name('public.contact');
+
+
+// ======================================================
+// PUBLIC IMAGE STORAGE
+// ======================================================
+
+// Menampilkan gambar langsung dari disk public
+// Mendukung penyimpanan lokal dan persistent storage Wasmer
+
+Route::get('/storage/{folder}/{filename}', function ($folder, $filename) {
+
+    $disk = Storage::disk('public');
+
+    $path = $folder . '/' . $filename;
+
+    // Memastikan format gambar didukung
+    $extension = strtolower(
+        pathinfo($filename, PATHINFO_EXTENSION)
+    );
+
+    $mimeType = match ($extension) {
+        'jpg', 'jpeg' => 'image/jpeg',
+        'png' => 'image/png',
+        'webp' => 'image/webp',
+        default => abort(404),
+    };
+
+    // Memastikan file tersedia
+    abort_unless($disk->exists($path), 404);
+
+    // Membaca gambar dari penyimpanan
+    $contents = $disk->get($path);
+
+    abort_if($contents === null, 404);
+
+    // Mengirim gambar ke browser
+    return response($contents, 200, [
+        'Content-Type' => $mimeType,
+        'X-Content-Type-Options' => 'nosniff',
+    ]);
+
+})->where([
+    'folder' => 'products|articles|galleries|profiles',
+    'filename' => '[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)',
+])->name('storage.image');
 
 
 // ======================================================
@@ -104,6 +150,7 @@ Route::middleware('admin')->group(function () {
     Route::resource('/admin/galleries', AdminGalleryController::class)
         ->except(['show'])
         ->names('admin.galleries');
+
 });
 
 
@@ -111,95 +158,80 @@ Route::middleware('admin')->group(function () {
 // STORAGE DIAGNOSTIC
 // ======================================================
 
-// Memeriksa kondisi storage
+// Pemeriksaan storage khusus administrator
+
 Route::get('/__storage-check', function () {
 
+    $disk = Storage::disk('public');
+
     $diskRoot = config('filesystems.disks.public.root');
+
     $publicStorage = public_path('storage');
 
-    $disk = Storage::disk('public');
-    $files = $disk->files('products');
+    $products = $disk->files('products');
+    $articles = $disk->files('articles');
+    $galleries = $disk->files('galleries');
+    $profiles = $disk->files('profiles');
 
     return response()->json([
 
         'base_path' => base_path(),
+
         'storage_path' => storage_path(),
+
         'public_path' => public_path(),
 
         'public_disk_root' => $diskRoot,
-        'public_disk_root_realpath' => realpath($diskRoot) ?: null,
 
-        'disk_root_exists' => is_dir($diskRoot),
-        'disk_root_readable' => is_readable($diskRoot),
-        'disk_root_writable' => is_writable($diskRoot),
+        'public_disk_root_realpath' =>
+            realpath($diskRoot) ?: null,
+
+        'disk_root_exists' =>
+            is_dir($diskRoot),
+
+        'disk_root_readable' =>
+            is_readable($diskRoot),
+
+        'disk_root_writable' =>
+            is_writable($diskRoot),
 
         'disk_root_contents' => is_dir($diskRoot)
-            ? array_values(array_diff(scandir($diskRoot), ['.', '..']))
+            ? array_values(
+                array_diff(scandir($diskRoot), ['.', '..'])
+            )
             : [],
 
-        'products_folder_exists' => is_dir($diskRoot . '/products'),
+        'products_folder_exists' =>
+            is_dir($diskRoot . '/products'),
 
-        'product_count' => count($files),
-        'first_product' => $files[0] ?? null,
+        'product_count' => count($products),
 
-        'public_storage_is_link' => is_link($publicStorage),
+        'article_count' => count($articles),
 
-        'public_storage_link_target' => is_link($publicStorage)
-            ? readlink($publicStorage)
-            : null,
+        'gallery_count' => count($galleries),
 
-        'public_storage_path_exists' => file_exists($publicStorage),
+        'profile_count' => count($profiles),
 
-    ]);
-});
+        'total_images' =>
+            count($products) +
+            count($articles) +
+            count($galleries) +
+            count($profiles),
 
+        'first_product' =>
+            $products[0] ?? null,
 
-// ======================================================
-// STORAGE FIX
-// ======================================================
+        'public_storage_is_link' =>
+            is_link($publicStorage),
 
-// Membuat symbolic link public/storage
-Route::get('/__storage-fix', function () {
+        'public_storage_link_target' =>
+            is_link($publicStorage)
+                ? readlink($publicStorage)
+                : null,
 
-    $target = storage_path('app/public');
-    $link = public_path('storage');
+        'public_storage_path_exists' =>
+            file_exists($publicStorage),
 
-    if (!is_dir($target)) {
-        return response()->json([
-            'success' => false,
-            'message' => 'Target storage directory tidak ditemukan.',
-            'target' => $target,
-        ], 500);
-    }
+    ], 200, [], JSON_PRETTY_PRINT);
 
-    if (is_link($link)) {
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Symbolic link sudah tersedia.',
-            'link' => $link,
-            'target' => readlink($link),
-        ]);
-    }
-
-    if (file_exists($link)) {
-
-        return response()->json([
-            'success' => false,
-            'message' => 'Path public/storage sudah ada dan bukan symbolic link.',
-            'link' => $link,
-        ], 409);
-    }
-
-    $created = @symlink($target, $link);
-
-    return response()->json([
-        'success' => $created && is_link($link),
-        'message' => $created
-            ? 'Symbolic link berhasil dibuat.'
-            : 'Gagal membuat symbolic link. Periksa dukungan symlink pada server.',
-        'link' => $link,
-        'target' => is_link($link) ? readlink($link) : null,
-    ], $created ? 200 : 500);
-
-});
+})->middleware('admin');
