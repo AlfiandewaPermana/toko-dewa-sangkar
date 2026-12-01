@@ -161,6 +161,12 @@ Nama file:
 
 `db_toko_dewa_sangkar.sql`
 
+## Penyimpanan File
+
+File upload aplikasi disimpan pada persistent volume Wasmer
+di lokasi `/app/storage/app/public`.
+
+
 ## Tujuan Pengembangan
 
 Project ini dibuat sebagai implementasi pembelajaran Rekayasa Web, khususnya pengembangan backend Company Profile menggunakan Laravel, pengelolaan database MySQL, autentikasi manual, CRUD, upload gambar, validasi form, dan pembuatan laporan PDF.
