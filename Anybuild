@@ -2,6 +2,9 @@ load("//anybuild/tools:laravel.bzl", "laravel_build", "laravel_config", "laravel
 
 config = laravel_config(
     schema = 1,
+    commands = {
+        "after_deploy": "php artisan migrate --force",
+    },
     node_package_manager = "npm",
     node_build_command = "npm run build",
     node_version = "24",
@@ -19,4 +22,3 @@ laravel_serve(
     build,
     name = "toko-dewa-sangkar",
 )
-
