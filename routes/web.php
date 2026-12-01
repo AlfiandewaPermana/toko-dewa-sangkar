@@ -96,42 +96,47 @@ Route::middleware('admin')->group(function () {
 });
 
 
+
 Route::get('/__storage-check', function () {
-    $disk = \Illuminate\Support\Facades\Storage::disk('public');
-
-    $files = $disk->files('products');
-    $first = $files[0] ?? null;
-
     $diskRoot = config('filesystems.disks.public.root');
+    $publicStorage = public_path('storage');
+
+    $disk = \Illuminate\Support\Facades\Storage::disk('public');
+    $files = $disk->files('products');
 
     return response()->json([
+        'base_path' => base_path(),
+        'storage_path' => storage_path(),
+        'public_path' => public_path(),
+
+        'public_disk_root' => $diskRoot,
+        'public_disk_root_realpath' => realpath($diskRoot) ?: null,
+
         'disk_root_exists' => is_dir($diskRoot),
+        'disk_root_readable' => is_readable($diskRoot),
+        'disk_root_writable' => is_writable($diskRoot),
+
+        'disk_root_contents' => is_dir($diskRoot)
+            ? array_values(array_diff(scandir($diskRoot), ['.', '..']))
+            : [],
 
         'products_folder_exists' =>
             is_dir($diskRoot . '/products'),
 
         'product_count' => count($files),
-
-        'first_product' => $first,
-
-        'first_product_readable' =>
-            $first ? $disk->exists($first) : false,
+        'first_product' => $files[0] ?? null,
 
         'public_storage_is_link' =>
-            is_link(public_path('storage')),
+            is_link($publicStorage),
 
         'public_storage_link_target' =>
-            is_link(public_path('storage'))
-                ? readlink(public_path('storage'))
+            is_link($publicStorage)
+                ? readlink($publicStorage)
                 : null,
 
         'public_storage_path_exists' =>
-            file_exists(public_path('storage')),
-
-        'first_product_via_public_path' =>
-            $first
-                ? file_exists(public_path('storage/' . $first))
-                : false,
+            file_exists($publicStorage),
     ]);
 });
+
 
