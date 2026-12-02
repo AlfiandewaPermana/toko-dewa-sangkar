@@ -55,7 +55,7 @@ Route::get('/kontak', [PublicController::class, 'contact'])
 // ======================================================
 
 // Menampilkan gambar langsung dari disk public
-// Mendukung penyimpanan lokal dan persistent storage Wasmer
+// Mendukung penyimpanan lokal dan S3 Wasmer
 
 Route::get('/storage/{folder}/{filename}', function ($folder, $filename) {
 
@@ -120,118 +120,40 @@ Route::middleware('admin')->group(function () {
     Route::post('/admin/logout', [AdminAuthController::class, 'logout'])
         ->name('admin.logout');
 
-    // Profil Toko
+    // Profil Toko - Read
     Route::get('/admin/profile', [AdminProfileController::class, 'edit'])
         ->name('admin.profile.edit');
 
+    // Profil Toko - Create dan Update
     Route::put('/admin/profile', [AdminProfileController::class, 'update'])
         ->name('admin.profile.update');
 
-    // Laporan Produk
+    // Profil Toko - Delete
+    Route::delete('/admin/profile', [AdminProfileController::class, 'destroy'])
+        ->name('admin.profile.destroy');
+
+    // Laporan Produk PDF
     Route::get('/admin/reports/products', [AdminReportController::class, 'products'])
         ->name('admin.reports.products');
 
-    // Kategori
+    // CRUD Kategori
     Route::resource('/admin/categories', AdminCategoryController::class)
         ->except(['show'])
         ->names('admin.categories');
 
-    // Produk
+    // CRUD Produk
     Route::resource('/admin/products', AdminProductController::class)
         ->except(['show'])
         ->names('admin.products');
 
-    // Artikel
+    // CRUD Artikel
     Route::resource('/admin/articles', AdminArticleController::class)
         ->except(['show'])
         ->names('admin.articles');
 
-    // Galeri
+    // CRUD Galeri
     Route::resource('/admin/galleries', AdminGalleryController::class)
         ->except(['show'])
         ->names('admin.galleries');
 
 });
-
-
-// ======================================================
-// STORAGE DIAGNOSTIC
-// ======================================================
-
-// Pemeriksaan storage khusus administrator
-
-Route::get('/__storage-check', function () {
-
-    $disk = Storage::disk('public');
-
-    $diskRoot = config('filesystems.disks.public.root');
-
-    $publicStorage = public_path('storage');
-
-    $products = $disk->files('products');
-    $articles = $disk->files('articles');
-    $galleries = $disk->files('galleries');
-    $profiles = $disk->files('profiles');
-
-    return response()->json([
-
-        'base_path' => base_path(),
-
-        'storage_path' => storage_path(),
-
-        'public_path' => public_path(),
-
-        'public_disk_root' => $diskRoot,
-
-        'public_disk_root_realpath' =>
-            realpath($diskRoot) ?: null,
-
-        'disk_root_exists' =>
-            is_dir($diskRoot),
-
-        'disk_root_readable' =>
-            is_readable($diskRoot),
-
-        'disk_root_writable' =>
-            is_writable($diskRoot),
-
-        'disk_root_contents' => is_dir($diskRoot)
-            ? array_values(
-                array_diff(scandir($diskRoot), ['.', '..'])
-            )
-            : [],
-
-        'products_folder_exists' =>
-            is_dir($diskRoot . '/products'),
-
-        'product_count' => count($products),
-
-        'article_count' => count($articles),
-
-        'gallery_count' => count($galleries),
-
-        'profile_count' => count($profiles),
-
-        'total_images' =>
-            count($products) +
-            count($articles) +
-            count($galleries) +
-            count($profiles),
-
-        'first_product' =>
-            $products[0] ?? null,
-
-        'public_storage_is_link' =>
-            is_link($publicStorage),
-
-        'public_storage_link_target' =>
-            is_link($publicStorage)
-                ? readlink($publicStorage)
-                : null,
-
-        'public_storage_path_exists' =>
-            file_exists($publicStorage),
-
-    ], 200, [], JSON_PRETTY_PRINT);
-
-})->middleware('admin');

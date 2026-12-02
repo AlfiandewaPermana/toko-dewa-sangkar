@@ -12,6 +12,14 @@
     </p>
 </div>
 
+@if(!$profile)
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i>
+        Profil Toko belum tersedia.
+        Silakan isi formulir berikut untuk membuat profil baru.
+    </div>
+@endif
+
 <div class="card content-card">
     <div class="card-body p-4">
 
@@ -190,7 +198,8 @@
             </div>
 
             <button type="submit" class="btn btn-primary">
-                <i class="bi bi-save"></i> Simpan Profil Toko
+                <i class="bi bi-save"></i>
+                {{ $profile ? 'Simpan Perubahan' : 'Buat Profil Toko' }}
             </button>
 
             <a href="{{ route('admin.dashboard') }}"
@@ -199,6 +208,45 @@
             </a>
 
         </form>
+
+        {{-- Fitur Delete Profil Toko --}}
+
+        @if($profile)
+
+            <hr class="my-4">
+
+            <div class="border border-danger rounded p-3">
+
+                <h5 class="text-danger mb-2">
+                    <i class="bi bi-trash"></i>
+                    Hapus Profil Toko
+                </h5>
+
+                <p class="text-muted mb-3">
+                    Menghapus seluruh informasi profil,
+                    logo, dan gambar utama toko.
+                    Profil dapat dibuat kembali setelah dihapus.
+                    Produk, kategori, artikel, dan galeri
+                    tidak ikut terhapus.
+                </p>
+
+                <form action="{{ route('admin.profile.destroy') }}"
+                      method="POST"
+                      onsubmit="return confirm('Apakah Anda yakin ingin menghapus Profil Toko? Data profil dan gambarnya akan dihapus secara permanen.');">
+
+                    @csrf
+                    @method('DELETE')
+
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash"></i>
+                        Hapus Profil Toko
+                    </button>
+
+                </form>
+
+            </div>
+
+        @endif
 
     </div>
 </div>

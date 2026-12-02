@@ -37,6 +37,7 @@ class AdminProfileController extends Controller
 
         $profile = Profile::firstOrNew();
 
+
         // Menangani upload logo
         if ($request->hasFile('logo')) {
             if ($profile->logo) {
@@ -67,5 +68,57 @@ class AdminProfileController extends Controller
         return redirect()
             ->route('admin.profile.edit')
             ->with('success', 'Profil Toko berhasil disimpan.');
+    }
+
+    // Menghapus profil toko
+    public function destroy()
+    {
+        $profile = Profile::first();
+
+        if (!$profile) {
+            return redirect()
+                ->route('admin.profile.edit')
+                ->withErrors([
+                    'profile' => 'Profil Toko belum tersedia.'
+                ]);
+        }
+
+        // Menyimpan daftar gambar sebelum data dihapus
+        $images = array_unique(array_filter([
+            $profile->logo,
+            $profile->hero_image,
+        ]));
+
+        // Menghapus data profil dari database
+        if (!$profile->delete()) {
+            return redirect()
+                ->route('admin.profile.edit')
+                ->withErrors([
+                    'profile' => 'Profil Toko gagal dihapus.'
+                ]);
+        }
+
+        // Menghapus logo dan gambar utama dari storage
+        try {
+            foreach ($images as $image) {
+                if (!Storage::disk('public')->delete($image)) {
+                    throw new \RuntimeException(
+                        'Gagal menghapus gambar profil.'
+                    );
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()
+                ->route('admin.profile.edit')
+                ->withErrors([
+                    'profile' => 'Profil berhasil dihapus, tetapi terdapat gambar yang belum terhapus.'
+                ]);
+        }
+
+        return redirect()
+            ->route('admin.profile.edit')
+            ->with('success', 'Profil Toko berhasil dihapus.');
     }
 }
